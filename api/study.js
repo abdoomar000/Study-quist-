@@ -1,5 +1,5 @@
 // Vercel serverless function: keeps OPENAI_API_KEY on the server.
-export default async function handler(req, res) {
+module.exports = async function handler(req, res) {
   res.setHeader("Cache-Control", "no-store");
   if (req.method !== "POST") return res.status(405).json({ error: "Method not allowed" });
 
@@ -24,7 +24,7 @@ export default async function handler(req, res) {
       body: JSON.stringify({
         model: process.env.OPENAI_MODEL || "gpt-5.5",
         instructions,
-        input: task + "\\n\\nمحتوى المحاضرة:\\n" + text,
+        input: task + "\n\nمحتوى المحاضرة:\n" + text,
         max_output_tokens: action === "lesson" ? 2200 : 2400
       })
     });
@@ -35,7 +35,7 @@ export default async function handler(req, res) {
     }
     const output = (data.output || []).flatMap(item => item.content || []).find(part => part.type === "output_text")?.text;
     if (!output) return res.status(502).json({ error: "لم يصل رد نصي من محرك الذكاء الاصطناعي." });
-    const cleaned = output.replace(/^\u0060\u0060\u0060(?:json)?\\s*/i, "").replace(/\\s*\u0060\u0060\u0060$/, "");
+    const cleaned = output.replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "");
     return res.status(200).json(JSON.parse(cleaned));
   } catch (error) {
     console.error("Study API error", error);
